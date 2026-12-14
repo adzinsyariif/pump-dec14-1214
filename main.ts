@@ -39,7 +39,8 @@ const TRAIL_GIVEBACK = 0.06; // ...and exits 6 points below the peak mark
 const MAX_HOLD_SLOTS = 600; // ~4 min time exit
 const STALE_SLOTS = 250; // no prints for this long while held: leave
 const COOLDOWN_SLOTS = 3000; // after exiting a mint, do not re-enter it soon
-const SLIPPAGE_BPS = 900;
+const BUY_SLIPPAGE_BPS = 400; // do not chase a fill that already ran away
+const SELL_SLIPPAGE_BPS = 1500; // exits must get out; a rejected sell is worse
 
 interface Coin {
   firstSlot: number;
@@ -178,7 +179,7 @@ function decide(state: BotState, batch: Batch): OrderInput[] {
     const aged = slot - h.entrySlot > MAX_HOLD_SLOTS;
     const trailHit = h.peakRatio >= TRAIL_ARM && ratio <= h.peakRatio - TRAIL_GIVEBACK;
     if (ratio >= TAKE_PROFIT || ratio <= STOP_LOSS || trailHit || aged || stale) {
-      orders.push({ side: 'sell', mint, token_amount: pos.token_amount, max_slippage_bps: SLIPPAGE_BPS });
+      orders.push({ side: 'sell', mint, token_amount: pos.token_amount, max_slippage_bps: SELL_SLIPPAGE_BPS });
       h.sellPending = true;
     }
   }
@@ -238,7 +239,7 @@ function decide(state: BotState, batch: Batch): OrderInput[] {
     // window is nearly over and the distinct-mint count is still short
     if (cand.score < 100 && open >= maxOpen - 2 && elapsed < 42000) continue;
     if (free < cand.size + state.txFeeLamports() * 4n) break;
-    orders.push({ side: 'buy', mint: cand.mint, quote_lamports: cand.size, max_slippage_bps: SLIPPAGE_BPS });
+    orders.push({ side: 'buy', mint: cand.mint, quote_lamports: cand.size, max_slippage_bps: BUY_SLIPPAGE_BPS });
     free -= cand.size + state.txFeeLamports();
     open += 1;
   }
